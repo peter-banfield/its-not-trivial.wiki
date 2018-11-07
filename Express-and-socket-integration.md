@@ -12,7 +12,7 @@
     //server functions
 }`
 
-3.) finally we must direct express to load our page on the server.
+3.) Finally, we must direct express to load our page on the server.
 
 We do this using `app.use(express.static('public'))`
 
@@ -20,15 +20,41 @@ We do this using `app.use(express.static('public'))`
 
 1.) We must import socket.io as a var, using require
 
-`var socket = require('socket.io');
+`var socket = require('socket.io');`
 
 2.) Create a variable called io which will be our socket
 
 `var io = socket(server)`
 
-3.) Prepare the newly created variable to accept incoming connections.
+**Here we are passing our express server as a parameter to the socket function**
+
+3.) Prepare the newly created variable to trigger an action.
 
 `io.on('connection', function(socket)){
-    //handle connections
+    //actions
 }`
+
+This line of code tells our sockets that on event 'connection' perform a pre-defined action.
+
+## Socket is now ready to use.
+
+In order to make use of the newly created socket, which is handling connections,
+the socket must be loaded into the html. This can be done several ways.
+
+In the documentation the specified way is to use `<script src="/socket.io/socket.io.js"></script>`
+in the index.html body.
+
+## Referring to io.on
+
+Now that we have created and effectively "activated" our socket by including it in the index.html file,
+we can use the io.on function to activate based on a given action. When a client connects to the socket, an action will be triggered on the server because of the io.on.
+
+Specifically, for this project, when a game room is created, we need to handle many events.
+
+As of right now this is the list of events that we will need to trigger on connection:
+
+**Furthermore, every event that happens client side will need to "emit" an action that will be used by redux.**
+
+
+
 
