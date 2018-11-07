@@ -1,3 +1,7 @@
+#Basics
+
+Express creates a server, socket and that server is passed as a parameter to socket. This is what allows users to connect to the socket, which is shared between users. Anything that happens to one user is rendered to all users connected to the socket in this way. 
+
 # Using express
 
 ## Initial setup of express
