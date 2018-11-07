@@ -89,22 +89,22 @@ Essentially a session is a database object that consists of two fields, the sess
 
 The following action code describes how redux is used upon clicking the "create game" button, which is triggered from the component:
 
-export function createSession() {
+    export function createSession() {
   
-  return function(dispatch){
+      return function(dispatch){
     
-    axios.post('/create')
+        axios.post('/create')
       
-      .then( response => {
+        .then( response => {
         
-        dispatch({type: CREATE_SESSION, payload: response.data.session.code});
+            dispatch({type: CREATE_SESSION, payload: response.data.session.code});
        
-        browserHistory.push('/linklanding');
-     })
+            browserHistory.push('/linklanding');
+         })
 
-  }
+      }
 
-}
+    }
 
 A difference here is that we are not using Axios. Axios is being used here to control some of the front-end routing. The CREATE_SESSION action is dispatched to the reducer, the payload going to the reducer is the session code. This is how the session code is created inside of the store.
 
