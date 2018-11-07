@@ -134,21 +134,89 @@ This concept is called CORS, and is very important in web development. This prev
 
 Obviously the method is very convoluted, and tedious. With effort, however, it shouldn't be difficult to implement a similar mechanism.
 
-## Second example. Under construction.
+## joinRoom Example from PotentPotables
 
-I will use another example to drive point home. This is a very holistic example and will easily demonstrate how the entire system works together. 
+I will use another example to drive point home. This is a very holistic example and will easily demonstrate how the entire system works together. I decided to name this example after the joinRoom function because this is where we will begin to see the majority of the socket.io integration... and most of the mess.
 
-`app.post('/linkcode', VerifyCode.verifyCode, function(req, res, next) {`	
-        `res.json({ room: req.body.room , host: req.body.host});`
-	`});`
+**This example is very involved and will be very complex. The PotentPotables code for how they handle room creation is extremely messy and difficult.**
 
-In this example express receives a post from the /linkcode page
-The res.json portion "requests", in the form of a json object, the room and host.
-The VerifyCode.verifyCode object is triggered, which is shown here:
+As we saw in the previous example, the createSession action will push the browser to the /linklanding route automatically once all of the session creation has been handled. This is if the user, at the landing page, pressed the "Create a Game" button.
+
+On the default landing page, there was also a "Join Game" button. When the Join Game button is pressed, players are routed to the "link_verification" component. The "gameboard", if we are referring to our project, created the link, and will be routed to the "link_landing" component.
+
+The link_verification must be discussed first because it will designate which user is the host, and which users are players. In order to join a room, there has to be one and only one host, so it makes sense to dissect first. The link_verification component can be seen here:
+
+https://github.com/potentPotables/potentPotables/blob/dev/src/components/linkcode/link_verification.js
+
+The two actions exported from this component are linkCodeVerification and setUserType.
+
+Set user type is fairly straight forward. The following code is self-explanatory:
+
+    checkBox(e){
+        e.target.checked === true ? this.props.setUserType('host') : this.props.setUserType('player');
+      }
+
+If the "Join as Host" checkbox is marked, the user will be set as a host, and if it is not, the user will be designated as a player. Here is the action for reference:
+
+ export function setUserType(value) {
+      return {
+        type: SET_USER_TYPE,
+        payload: value
+      }
+    }
+
+This gets passed to a reducer which stores the user type in Redux.
+
+The next action is triggered when the user has filled in the "link code" form, and also clicked the "submit" button. You can see that from the handleFormSubmit function that the "linkCodeVerification" action will be triggered once the button is pressed.
+
+So, to recap up to this point... The user type for the player has been set by the checkbox, and the user type is saved in the store for that user. As stated previously, the game splits off at the landing page when you pick either "create game" or "join game". Currently we are going down the join game path.
+
+Now we will look at the linkCodeVerification action.
+
+    export function linkCodeVerification({linkcode}) {
+      return function(dispatch, getState){
+        const currentState= getState();
+        axios.post('/linkcode', {linkcode, user: currentState.user.userType})
+          .then(response => {
+            if(response.data.host){
+              currentState.user.userType = 'player';
+            }
+            if(currentState.user.userType !== 'host') {
+              browserHistory.push('/userconfig');
+            } else {
+              hostJoins(response.data.room);
+              browserHistory.push('/hostgameplay');
+            }
+            joinRoom(response.data.room);
+            dispatch({type: LINK_CODE_AUTH, payload: response.data.room});
+          })
+          .catch(response => {
+            dispatch({type: LINK_CODE_ERROR, payload: response});
+          })
+      }
+    }
+
+As we can see there is quite a lot going on here, and there is enough going on behind this code to make you cry blood. Unfortunate. I will do my best to explain all of the inner workings.
+
+Immediately upon the action being triggered, Axios creates a POST statement which triggers an express route. This pattern is used throughout the majority of the actions, relating to the CORS concept discussed earlier.
+
+There are two major differences in this example from the previous one. The first difference is that there are two parameters in the return function line, dispatch and getState. getState is used so that we may use the store and pull information from it. The second difference is that Axios is now taking in two arguments. The linkcode and user type. If you go back to the component you will see that the linkcode object is being generated from the component, and is not in the store. We are using the store to retrieve the currentState.user.userType, which is our first example of how Redux will keep everyone's data separate automagically.
+
+Going sort of off topic... If you hadn't been thinking about it already, the website is loaded per browser, and the store is contained locally on each browser connected to the website. This is why we haven't had to hard code each browser to have a different unique identifier. That is pretty nifty.
+
+Anyway, once Axios creates the POST, the express code shown below is triggered:
+
+	app.post('/linkcode', VerifyCode.verifyCode, function(req, res, next) {
+		res.json({ room: req.body.room , host: req.body.host});
+	});
+
+This calls the verifyCode controller, which is an exported function related to the database. The code can be found here:
 
 https://github.com/potentPotables/potentPotables/blob/dev/server/controllers/verifycode.js
 
-The code which connects a user to a session is given here as well:
+The important parts of this code is that is queries the database using the "findOne" function, and uses the link code that was sent with the POST information to look up a matching field. If a field with the matching code is not found, then database triggers an error stating the code cannot be found. This error code is sent back to action as a response, and the action catches the error using .catch.
+
+Along with the linkcode, we also sent the currentState.user.userType in the POST. The database controller will use this value to set the boolean hostExists value to true. Otherwise, the host exists, and it will return the room code and host to Axios:
                  
                 if(user === 'host') {
 			if(!existingSession.hostExists){
@@ -161,56 +229,51 @@ The code which connects a user to a session is given here as well:
 			}
 		}
 
-The line (user == 'host'), host is a string found in object req.body.user. From this we can tell that this is one of the first lines of code triggered during session creation. However, the host has already been set.
+I am going to go ahead and re-paste the linkCodeVerifcation action so we can check out what happens after Axios receives a response from express.
 
-    checkBox(e){
-        e.target.checked === true ? this.props.setUserType('host') : this.props.setUserType('player');
-      }
-
-The above line of code is found in the following component:
-https://github.com/potentPotables/potentPotables/blob/dev/src/components/linkcode/link_verification.js
-
-The checkbox refers to either a boolean form that sets the user type based on if it is checked or not.
-When that check box is triggered it updates the store with 
-
-    export function setUserType(value) {
-      return {
-        type: SET_USER_TYPE,
-        payload: value
+    export function linkCodeVerification({linkcode}) {
+      return function(dispatch, getState){
+        const currentState= getState();
+        axios.post('/linkcode', {linkcode, user: currentState.user.userType})
+          .then(response => {
+            if(response.data.host){
+              currentState.user.userType = 'player';
+            }
+            if(currentState.user.userType !== 'host') {
+              browserHistory.push('/userconfig');
+            } else {
+              hostJoins(response.data.room);
+              browserHistory.push('/hostgameplay');
+            }
+            joinRoom(response.data.room);
+            dispatch({type: LINK_CODE_AUTH, payload: response.data.room});
+          })
+          .catch(response => {
+            dispatch({type: LINK_CODE_ERROR, payload: response});
+          })
       }
     }
 
-    export function linkCodeVerification({linkcode}) {
-       return function(dispatch, getState){
-         const currentState= getState();
-         axios.post('/linkcode', {linkcode, user: currentState.user.userType})
-           .then(response => {
-             if(response.data.host){
-               currentState.user.userType = 'player';
-             }
-             if(currentState.user.userType !== 'host') {
-               browserHistory.push('/userconfig');
-             } else {
-               hostJoins(response.data.room);
-               browserHistory.push('/hostgameplay');
-             }
-             joinRoom(response.data.room);
-             dispatch({type: LINK_CODE_AUTH, payload: response.data.room});
-           })
-           .catch(response => {
-             dispatch({type: LINK_CODE_ERROR, payload: response});
-           })
-       }
-     }
+In the above if statements, response.data.host is a boolean value, as it exists in the database. If the response.data.host = true, then that means that a host already exists, and we need to set the current user to a "player".
 
+That if statement gets triggered, sets the userType to 'player', and then the next if statement is also triggered, which pushes the user to set up their profile.
 
-    socket.on('host', function(data) {
-        ioAccess.in(data.room).emit('host');
-      });
+It is important to note that the session code has been translated into a room. The session code that was stored in the database has changed names to room, and room is what is sent back to Axios.
 
-from: https://github.com/potentPotables/potentPotables/blob/dev/server/sockets_server.js
+So now we get into the **really** hairy part of this code base. But we also get to finally see how sockets are used... Huzzah... If you look very closely you can see the joinRoom function being called, and the joinRoom function is being imported from sockets_client.js
 
-The important line is seen with the if statement "if(currentState.user.userType != 'host'"
-This is saying the host joins the game
+Here is the exported function from sockets_client.js:
 
-From these examples it looks like socket isn't being used at all. The routing and joining of rooms is realistically done by express and react, which is somewhat true. But remember that **each connection to the express server is being passed into socket as a parameter**. Remembering and understanding this concept will help out significantly when developing socket events, which are heavily used elsewhere in the source.
+    export function joinRoom(room){
+      socket.emit('joinRoom', {room: room});
+    }
+
+So, what is happening here? They are using a socket emit to trigger a socket function. The joinRoom function is traced to sockets_server.js, which is in the server folder.
+
+Here is the... basic... function:
+
+socket.on('joinRoom', function(data){
+
+This socket.on function is going to perform a bunch of actions when the joinRoom emit is triggered. The parameter being passed is the room code, or sessionID from the database. I don't really know where to start with this thing, so I'll let you have a gander at it. If you can decipher what is going on there is definitely a big cash reward involved, and probably some kind of job at the NSA.
+
+https://github.com/potentPotables/potentPotables/blob/dev/server/sockets_server.js
