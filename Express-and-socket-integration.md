@@ -48,7 +48,7 @@ the socket must be loaded into the html. This can be done several ways.
 In the documentation the specified way is to use `<script src="/socket.io/socket.io.js"></script>`
 in the index.html body.
 
-## Handling events with socket
+# All of the sockets
 
 Now that we have created and effectively "activated" our socket by including it in the index.html file,
 we can use the io.on and io.emit functions to change the state of the game for ** all users **. 
@@ -57,6 +57,18 @@ This raises a question that was brought up previously. How do we control a speci
 
 ` // sending to all clients in 'game' room, including sender`
     `io.in('game').emit('big-announcement', 'the game will start soon');`
+
+So, that is how events are handled. That's cool and all, but how to we route sockets to a room? That is fairly straight forward as well. We will use the following code to push a connection to a specific room.
+
+```io.on('connection', function(socket){
+  socket.join('some room');
+});```
+
+Ok, now what's left? Well, we still have to think about what a 'room' is. Furthermore, we have to think about what a room has to do with the front end of our game. At the basic level, a 'room' is merely a collection of specific user connections. However, it is also a localized space in which many events happen. As stated earlier, we will have to emit events inside of our particular game room. 
+
+How do we establish which connections get to a specific room? That is where the link code comes in. The link code is randomly generated and displayed when the create game button is pressed. When we press the create game button, we will also want to initialize the creation of the room people will join. Therefore, when the /gameboard component is loaded, we want to create a server-side express route that will trigger the first connection to our socket. This will designate that connection as the host, and then open the room through socket. When other players join, using some simple if statement, we will designate them as a player.
+
+This doesn't explain how users are directed to a room based on the link code, however.
 
 The logical flow of a connection to our express server will be
 
