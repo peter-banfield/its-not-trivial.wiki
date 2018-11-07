@@ -92,9 +92,9 @@ The action that is triggered is shown in the following code segment:
 
 Inside of the PotentPotables routes.js there is no "/create" route. What is happening here is that when the component triggers this createSession action, Axios is used to create a POST for the /create page. This POST triggers an express event to do all of the server side session creation.
 
-    `app.post('/create', CreateSession.createSession, function(req, res, next) {`
-	`res.json({ session: req.body.session });`
-    `});`
+    app.post('/create', CreateSession.createSession, function(req, res, next) {
+	res.json({ session: req.body.session });
+    });
 
 This is the express route that is triggered by the Axios POST. app is the express variable, and /create is the post that triggers the event. When the event is triggered, the CreateSession.createSession function is called, which tells the database to create a session. The session creation and database schema can be viewed in the following files:
 
