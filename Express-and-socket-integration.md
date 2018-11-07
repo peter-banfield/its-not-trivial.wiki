@@ -51,11 +51,6 @@ we can use the io.on function to activate based on a given action. When a client
 
 Specifically, for this project, when a game room is created, we need to handle many events.
 
-As of right now this is the list of events that we will need to trigger on connection:
+The logical flow of a connection to our express server will be
 
-**Furthermore, every event that happens client side will need to "emit" an action that will be used by redux.**
-
-That is, actions emit socket events.
-
-Even more concretely, every action that is triggered by a component will emit 
-
+`server starts -> socket is open to handle all connections -> index.html is loaded -> gameboard is visited -> socket ‘on’ connection is loaded -> create game is pressed -> link code is generated -> link code is stored in database 
