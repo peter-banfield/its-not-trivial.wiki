@@ -131,9 +131,17 @@ The VerifyCode.verifyCode object is triggered, which is shown here:
 https://github.com/potentPotables/potentPotables/blob/dev/server/controllers/verifycode.js
 
 The code which connects a user to a session is given here as well:
+                 
+                    if(user === 'host') {
+			if(!existingSession.hostExists){
+				existingSession.hostExists = true;
+				existingSession.save();
+			} else {
+				req.body.room = existingSession.code;
+				req.body.host = existingSession.hostExists;
+				next();
+			}
+		}
 
 
-
-The logical flow of a connection to our express server will be
-
-`server starts -> socket is open to handle all connections -> index.html is loaded -> gameboard is visited -> socket ‘on’ connection is loaded -> create game is pressed -> link code is generated -> link code is stored in database 
+From these examples it looks like socket isn't being used at all. The routing and joining of rooms is realistically mostly done by express, which is true. But remember that **each connection to the express server is being passed into socket as a parameter**. Remembering and understanding this concept will help out significantly when developing socket events.
