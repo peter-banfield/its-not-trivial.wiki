@@ -132,7 +132,7 @@ https://github.com/potentPotables/potentPotables/blob/dev/server/controllers/ver
 
 The code which connects a user to a session is given here as well:
                  
-                    if(user === 'host') {
+                if(user === 'host') {
 			if(!existingSession.hostExists){
 				existingSession.hostExists = true;
 				existingSession.save();
@@ -143,5 +143,34 @@ The code which connects a user to a session is given here as well:
 			}
 		}
 
+The line (user == 'host'), host is a string found in object req.body.user. From this we can tell that this is one of the first lines of code triggered during session creation. However, the host has already been set.
 
-From these examples it looks like socket isn't being used at all. The routing and joining of rooms is realistically mostly done by express, which is true. But remember that **each connection to the express server is being passed into socket as a parameter**. Remembering and understanding this concept will help out significantly when developing socket events.
+Hosts are generated, or req.body.user is set, from the following action:
+
+export function linkCodeVerification({linkcode}) {
+  return function(dispatch, getState){
+    const currentState= getState();
+    axios.post('/linkcode', {linkcode, user: currentState.user.userType})
+      .then(response => {
+        if(response.data.host){
+          currentState.user.userType = 'player';
+        }
+        if(currentState.user.userType !== 'host') {
+          browserHistory.push('/userconfig');
+        } else {
+          hostJoins(response.data.room);
+          browserHistory.push('/hostgameplay');
+        }
+        joinRoom(response.data.room);
+        dispatch({type: LINK_CODE_AUTH, payload: response.data.room});
+      })
+      .catch(response => {
+        dispatch({type: LINK_CODE_ERROR, payload: response});
+      })
+  }
+}
+
+
+This is the front-end code which checks for a host.
+
+From these examples it looks like socket isn't being used at all. The routing and joining of rooms is realistically done by express and react, which is somewhat true. But remember that **each connection to the express server is being passed into socket as a parameter**. Remembering and understanding this concept will help out significantly when developing socket events, which are heavily used elsewhere in the source.
