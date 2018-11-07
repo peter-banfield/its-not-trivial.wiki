@@ -48,7 +48,7 @@ the socket must be loaded into the html. This can be done several ways.
 In the documentation the specified way is to use `<script src="/socket.io/socket.io.js"></script>`
 in the index.html body.
 
-## Referring to io.on
+## Handling events with socket
 
 Now that we have created and effectively "activated" our socket by including it in the index.html file,
 we can use the io.on function to activate based on a given action. When a client connects to the socket, an action will be triggered on the server because of the io.on.
