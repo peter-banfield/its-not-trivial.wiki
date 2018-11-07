@@ -79,22 +79,22 @@ This is an example of how a room is created:
 
 A post is received from the /create page, and the user who landed on that page will generate the session. This would be an action given from the front end. The following action code describes how express is triggered upon clicking the "create game" button, from the component:
 
-`export function createSession() {`
+export function createSession() {
   
-  `return function(dispatch){`
+  return function(dispatch){
     
-    `axios.post('/create')`
+    axios.post('/create')
       
-      `.then( response => {`
+      .then( response => {
         
-        `dispatch({type: CREATE_SESSION, payload: response.data.session.code});`
+        dispatch({type: CREATE_SESSION, payload: response.data.session.code});
        
-          ` browserHistory.push('/linklanding');`
-     ` })`
+        browserHistory.push('/linklanding');
+     })
 
-  `}`
+  }
 
-`}`
+}
 
 
 And this line of code demonstrates how express can be used to verify a link code a user has entered:
