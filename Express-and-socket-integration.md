@@ -77,7 +77,7 @@ This is an example of how a room is created:
 		`res.json({ session: req.body.session });`
 	`});`
 
-A post is received from the /create page, and the user who landed on that page will generate the session. This would be an action given from the front end. The following action code describes how express is triggered upon clicking the "create game" button, from the component:
+A post is received from the /create page, and the user who landed on that page will generate the session. In our coding universe, the person who generates the session will always be the user controlling the gameboard. When the user controlling the gameboard clicks the "Create Game" button, the /create post is triggered. The following action code describes how express is triggered upon clicking the "create game" button, which is triggered from the component:
 
 export function createSession() {
   
@@ -96,8 +96,18 @@ export function createSession() {
 
 }
 
+A difference here is that we are not using Axios. Axios is being used here to control some of the front-end routing. The CREATE_SESSION action is dispatched to the reducer, the payload going to the reducer is the session code. This is how the session code is created inside of the store.
 
-And this line of code demonstrates how express can be used to verify a link code a user has entered:
+The following link describes how a session code is generated on the database:
+
+https://github.com/potentPotables/potentPotables/blob/dev/server/controllers/createsession.js
+
+Once the game code and session are generated, the component to display the link code is pushed to the game board. When the link code component is loaded, the session ID of that particular room is pulled from the redux store and displayed on the game board.
+
+This is essentially how the front-end and back-end of the game tie in to each other. Express routes are triggered by the manipulation of front-end components, although the data on the server is deliberately separate from the store. The database stores the link code which users will use to join the specific room, and it is the same information stored in the redux store. However, the two are used for very separate things. The link code in the database is for sessions, for verifying a session or creating a session. The link code found in the redux store is specifically being used for display purposes, so that users will see the link code displayed on the join game component.
+
+Another example to drive home the point. This line of code demonstrates how express can be used to verify a link code a user has entered:
+
 `app.post('/linkcode', VerifyCode.verifyCode, function(req, res, next) {`	
         `res.json({ room: req.body.room , host: req.body.host});`
 	`});`
