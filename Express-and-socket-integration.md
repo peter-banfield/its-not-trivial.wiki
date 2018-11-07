@@ -55,9 +55,8 @@ we can use the io.on and io.emit functions to change the state of the game for *
 
 This raises a question that was brought up previously. How do we control a specific game instance if ** all users ** connected to the socket will be effected by socket events? The solution is actually fairly simple and it is what you would expect. Each game instance is unique, as we have specified, and we can use the following code to specify which game room gets what event:
 
-` // sending to all clients in 'game' room, including sender
-  
-    io.in('game').emit('big-announcement', 'the game will start soon');`
+` // sending to all clients in 'game' room, including sender`
+    `io.in('game').emit('big-announcement', 'the game will start soon');`
 
 The logical flow of a connection to our express server will be
 
