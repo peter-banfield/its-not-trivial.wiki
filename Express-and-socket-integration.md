@@ -66,59 +66,77 @@ So, that is how events are handled. That's cool and all, but how to we route soc
 
 `});`
 
+## createSession Example from PotentPotables
 
-Ok, now what's left? Well, we still have to think about what a 'room' is. Furthermore, we have to think about what a room has to do with the front end of our game. At the basic level, a 'room' is merely a collection of specific user connections. However, it is also a localized space in which many events happen. As stated earlier, we will have to emit events inside of our particular game room. 
+How do we establish which connections get to a specific room? That is where the link code comes in. In PotentPotables the link code is generated through a rather complicated and tedious series of events.
 
-How do we establish which connections get to a specific room? That is where the link code comes in. The link code is randomly generated and displayed when the create game button is pressed. When we press the create game button, we will also want to initialize the creation of the room people will join. Therefore, when the /gameboard component is loaded, we want to create a server-side express route that will trigger the first connection to our socket. This will designate that connection as the host, and then open the room through socket. When other players join, using some simple if statement, we will designate them as a player.
+The website is loaded, and the first component that users will see in PotentPotables is the "landing" component, referenced here:
 
-This is an example of how a room is created:
+https://github.com/potentPotables/potentPotables/blob/dev/src/components/landing.js
 
-`app.post('/create', CreateSession.createSession, function(req, res, next) {`
-		`res.json({ session: req.body.session });`
-	`});`
+On this component there is a button which says "Create Game". When that button is pushed it triggers the createSession action, shown here (from the component):
 
-When the user controlling the gameboard clicks the "Create Game" button, the /create post is triggered. This triggers the above express code to use the CreateSession function to generate a session. The session code is shown above as the req.body.session object. It is useful to study the create session file listed below.
+    <a className="create a" onClick={this.props.createSession}>Create a Game</a>
 
-https://github.com/potentPotables/potentPotables/blob/dev/server/controllers/createsession.js
-
-The way the session is stored in the database can be observed here. This session code is referred by all session handling "controllers"
-
-https://github.com/potentPotables/potentPotables/blob/dev/server/models/session.js
-
-Essentially a session is a database object that consists of two fields, the session code and a boolean value which designates if a hosts exists or not.
-
-The following action code describes how redux is used upon clicking the "create game" button, which is triggered from the component:
+The action that is triggered is shown in the following code segment:
 
     export function createSession() {
-  
       return function(dispatch){
-    
         axios.post('/create')
-      
         .then( response => {
-        
             dispatch({type: CREATE_SESSION, payload: response.data.session.code});
-       
             browserHistory.push('/linklanding');
          })
-
       }
-
     }
 
-A difference here is that we are not using Axios. Axios is being used here to control some of the front-end routing. The CREATE_SESSION action is dispatched to the reducer, the payload going to the reducer is the session code. This is how the session code is created inside of the store.
+Inside of the PotentPotables routes.js there is no "/create" route. What is happening here is that when the component triggers this createSession action, Axios is used to create a POST for the /create page. This POST triggers an express event to do all of the server side session creation.
 
-The following link describes how a session code is generated on the database:
+    `app.post('/create', CreateSession.createSession, function(req, res, next) {`
+	`res.json({ session: req.body.session });`
+    `});`
+
+This is the express route that is triggered by the Axios POST. app is the express variable, and /create is the post that triggers the event. When the event is triggered, the CreateSession.createSession function is called, which tells the database to create a session. The session creation and database schema can be viewed in the following files:
 
 https://github.com/potentPotables/potentPotables/blob/dev/server/controllers/createsession.js
+https://github.com/potentPotables/potentPotables/blob/dev/server/models/session.js
 
-Once the game code and session are generated, the component to display the link code is pushed to the game board. When the link code component is loaded, the session ID of that particular room is pulled from the redux store and displayed on the game board.
+Essentially a session is a database object that consists of two fields, the session code and a boolean value which designates if a hosts exists or not. By default, the host is set to false. The link code and default host value is stored in the database, the database cursor is moved to the next position, to store the next session code in the database.
+
+After all of the database operations are performed by the createSession function, the session value is returned to express in JSON format:
+
+	`res.json({ session: req.body.session });`
+
+This is a standard HTML response, and the response is sent to.... Axios. Remember the action code segment above? When Axios created that post, it also had the following line to get the response: .then( response => {
+The response Axios was waiting for is the req.body.session. I will show the action code again so you don't have to scroll up.
+
+    export function createSession() {
+      return function(dispatch){
+        axios.post('/create')
+        .then( response => {
+            dispatch({type: CREATE_SESSION, payload: response.data.session.code});
+            browserHistory.push('/linklanding');
+         })
+      }
+    }
+
+Once Axios receives the response, it triggers the CREATE_SESSION action, which is pushed to a reducer. The reducer then stores the session code in the redux store.
+
+This can be seen here:
+
+https://github.com/potentPotables/potentPotables/blob/dev/src/reducers/sessionID_reducer.js
 
 This is essentially how the front-end and back-end of the game tie in to each other. Express routes are triggered by the manipulation of front-end components, although the data on the server is deliberately separate from the store. The database stores the link code which users will use to join the specific room, and it is the same information stored in the redux store. However, the two are used for very separate things. The link code in the database is for sessions, for verifying a session or creating a session. The link code found in the redux store is specifically being used for display purposes, so that users will see the link code displayed on the join game component.
 
-If you have been paying close attention to the source code mentioned in this page, you will notice that redux is not mentioned at all from a server side perspective.
+If you have been paying close attention to the source code mentioned in this page, you will notice that redux is not mentioned at all from a server side perspective. The data created server-side is passed to the front end explicitly through Axios.
 
-I will use another example to drive point home. This line of code demonstrates how express can be used to verify a link code a user has entered, and also sends that user to the correct session:
+This concept is called CORS, and is very important in web development. This prevents malicious users from executing cross-site attacks, and keeping data separate is generally good practice. We wouldn't want game users to be able to access. You can read more about it at the following page: https://en.wikipedia.org/wiki/Cross-origin_resource_sharing
+
+Obviously the method is very convoluted, and tedious. With effort, however, it shouldn't be difficult to implement a similar mechanism.
+
+## Second example. Under construction.
+
+I will use another example to drive point home. This is a very holistic example and will easily demonstrate how the entire system works together. 
 
 `app.post('/linkcode', VerifyCode.verifyCode, function(req, res, next) {`	
         `res.json({ room: req.body.room , host: req.body.host});`
@@ -145,7 +163,22 @@ The code which connects a user to a session is given here as well:
 
 The line (user == 'host'), host is a string found in object req.body.user. From this we can tell that this is one of the first lines of code triggered during session creation. However, the host has already been set.
 
-Hosts are generated, or req.body.user is set, from the following action:
+    checkBox(e){
+        e.target.checked === true ? this.props.setUserType('host') : this.props.setUserType('player');
+      }
+
+The above line of code is found in the following component:
+https://github.com/potentPotables/potentPotables/blob/dev/src/components/linkcode/link_verification.js
+
+The checkbox refers to either a boolean form that sets the user type based on if it is checked or not.
+When that check box is triggered it updates the store with 
+
+    export function setUserType(value) {
+      return {
+        type: SET_USER_TYPE,
+        payload: value
+      }
+    }
 
     export function linkCodeVerification({linkcode}) {
        return function(dispatch, getState){
@@ -171,6 +204,13 @@ Hosts are generated, or req.body.user is set, from the following action:
      }
 
 
-This is the front-end code which checks for a host.
+    socket.on('host', function(data) {
+        ioAccess.in(data.room).emit('host');
+      });
+
+from: https://github.com/potentPotables/potentPotables/blob/dev/server/sockets_server.js
+
+The important line is seen with the if statement "if(currentState.user.userType != 'host'"
+This is saying the host joins the game
 
 From these examples it looks like socket isn't being used at all. The routing and joining of rooms is realistically done by express and react, which is somewhat true. But remember that **each connection to the express server is being passed into socket as a parameter**. Remembering and understanding this concept will help out significantly when developing socket events, which are heavily used elsewhere in the source.
