@@ -51,9 +51,13 @@ in the index.html body.
 ## Handling events with socket
 
 Now that we have created and effectively "activated" our socket by including it in the index.html file,
-we can use the io.on function to activate based on a given action. When a client connects to the socket, an action will be triggered on the server because of the io.on.
+we can use the io.on and io.emit functions to change the state of the game for ** all users **. 
 
-Specifically, for this project, when a game room is created, we need to handle many events.
+This raises a question that was brought up previously. How do we control a specific game instance if ** all users ** connected to the socket will be effected by socket events? The solution is actually fairly simple and it is what you would expect. Each game instance is unique, as we have specified, and we can use the following code to specify which game room gets what event:
+
+` // sending to all clients in 'game' room, including sender
+  
+    io.in('game').emit('big-announcement', 'the game will start soon');`
 
 The logical flow of a connection to our express server will be
 
