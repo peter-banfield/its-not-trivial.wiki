@@ -55,6 +55,7 @@ As of right now this is the list of events that we will need to trigger on conne
 
 **Furthermore, every event that happens client side will need to "emit" an action that will be used by redux.**
 
+That is, actions emit socket events.
 
-
+Even more concretely, every action that is triggered by a component will emit 
 
