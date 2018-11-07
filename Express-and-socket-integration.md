@@ -147,28 +147,28 @@ The line (user == 'host'), host is a string found in object req.body.user. From 
 
 Hosts are generated, or req.body.user is set, from the following action:
 
-> export function linkCodeVerification({linkcode}) {
->   return function(dispatch, getState){
->     const currentState= getState();
->     axios.post('/linkcode', {linkcode, user: currentState.user.userType})
->       .then(response => {
->         if(response.data.host){
->           currentState.user.userType = 'player';
->         }
->         if(currentState.user.userType !== 'host') {
->           browserHistory.push('/userconfig');
->         } else {
->           hostJoins(response.data.room);
->           browserHistory.push('/hostgameplay');
->         }
->         joinRoom(response.data.room);
->         dispatch({type: LINK_CODE_AUTH, payload: response.data.room});
->       })
->       .catch(response => {
->         dispatch({type: LINK_CODE_ERROR, payload: response});
->       })
->   }
-> }
+    export function linkCodeVerification({linkcode}) {
+       return function(dispatch, getState){
+         const currentState= getState();
+         axios.post('/linkcode', {linkcode, user: currentState.user.userType})
+           .then(response => {
+             if(response.data.host){
+               currentState.user.userType = 'player';
+             }
+             if(currentState.user.userType !== 'host') {
+               browserHistory.push('/userconfig');
+             } else {
+               hostJoins(response.data.room);
+               browserHistory.push('/hostgameplay');
+             }
+             joinRoom(response.data.room);
+             dispatch({type: LINK_CODE_AUTH, payload: response.data.room});
+           })
+           .catch(response => {
+             dispatch({type: LINK_CODE_ERROR, payload: response});
+           })
+       }
+     }
 
 
 This is the front-end code which checks for a host.
