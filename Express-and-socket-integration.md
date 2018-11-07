@@ -60,9 +60,9 @@ This raises a question that was brought up previously. How do we control a speci
 
 So, that is how events are handled. That's cool and all, but how to we route sockets to a room? That is fairly straight forward as well. We will use the following code to push a connection to a specific room.
 
-`> io.on('connection', function(socket){`
-`>   socket.join('some room');`
-`> });`
+`io.on('connection', function(socket){`
+`socket.join('some room');`
+`});`
 
 
 Ok, now what's left? Well, we still have to think about what a 'room' is. Furthermore, we have to think about what a room has to do with the front end of our game. At the basic level, a 'room' is merely a collection of specific user connections. However, it is also a localized space in which many events happen. As stated earlier, we will have to emit events inside of our particular game room. 
